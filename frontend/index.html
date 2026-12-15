@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AnnaSetu | Food Waste Command Center</title>
+  <meta name="description" content="AI + IoT platform that predicts meal demand, tracks food waste with smart bins and routes surplus food to NGOs." />
+  <link rel="icon" href="/static/icon.svg" />
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+
+<!-- shared SVG gradient for ring gauges -->
+<svg width="0" height="0" style="position:absolute">
+  <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 14a8 8 0 0 0 16 0H4Z"/><path d="M8 10c0-2 1-3 2-4M12 10c0-2.5 1-4 2-5"/></svg></div>
+    <div>AnnaSetu<small>Food waste command center</small></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <span class="indicator"></span>
+    <button data-view="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Overview<kbd>1</kbd></button>
+    <button data-view="forecast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg>Forecast<kbd>2</kbd></button>
+    <button data-view="bins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Smart Bins<kbd>3</kbd></button>
+    <button data-view="surplus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z"/></svg>Surplus<kbd>4</kbd></button>
+    <button data-view="model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Model<kbd>5</kbd></button>
+  </nav>
+  <div class="top-right">
+    <span class="live-pill"><i></i><span id="clock">Live</span></span>
+    <a class="icon-btn" href="/mobile" target="_blank" title="Open mobile app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></a>
+    <button class="icon-btn" id="themeBtn" title="Toggle theme (T)"></button>
+  </div>
+</header>
+
+<main>
+  <!-- ================= OVERVIEW ================= -->
+  <section class="view active" id="overview">
+    <div class="page-head reveal">
+      <div><h1>Good <span id="greet">day</span>, <span class="g">kitchen crew</span></h1><p>Here is what your campus cooked, ate and saved.</p></div>
+      <div class="seg" id="rangeSeg"><button data-d="56">8 weeks</button><button data-d="112">16 weeks</button><button data-d="182" class="on">6 months</button></div>
+    </div>
+
+    <div class="bento">
+      <div class="card span-8 hero reveal" id="hero"><div class="skeleton" style="height:190px;grid-column:span 2"></div></div>
+      <div class="card span-4 reveal">
+        <div class="card-head"><div><h3>Live activity</h3><div class="sub">Streaming from 9 smart bins</div></div><span class="badge up" id="feedCount">● live</span></div>
+        <div class="feed" id="feed"></div>
+      </div>
+
+      <div class="span-12 bento" id="stats" style="grid-column:span 12"></div>
+
+      <div class="card span-8 reveal">
+        <div class="card-head">
+          <div><h3>Waste trend</h3><div class="sub">Tonnes wasted per week and the share of cooked food wasted</div></div>
+          <select class="sel" id="trendMess"></select>
+        </div>
+        <div class="chart-box"><canvas id="trendChart"></canvas></div>
+      </div>
+      <div class="card span-4 reveal">
+        <div class="card-head"><div><h3>Today's cooking plan</h3><div class="sub">AI-recommended quantities</div></div>
+          <div class="seg" id="planSeg"><button data-m="all" class="on">All</button><button data-m="breakfast">B</button><button data-m="lunch">L</button><button data-m="dinner">D</button></div></div>
+        <div class="plan" id="plan"></div>
+      </div>
+
+      <div class="card span-4 reveal"><div class="card-head"><div><h3>Waste by meal</h3><div class="sub">Last 30 days</div></div></div><div class="chart-box sm"><canvas id="mealChart"></canvas></div></div>
+      <div class="card span-4 reveal"><div class="card-head"><div><h3>Mess leaderboard</h3><div class="sub">Lowest waste share wins · 30 days</div></div></div><div class="bars" id="messBars"></div></div>
+      <div class="card span-4 reveal"><div class="card-head"><div><h3>Waste by weekday</h3><div class="sub">Average kg per meal</div></div></div><div class="chart-box sm"><canvas id="dowChart"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- ================= FORECAST ================= -->
+  <section class="view" id="forecast">
+    <div class="page-head reveal"><div><h1>Demand <span class="g">forecast</span></h1><p>Drag the sliders and the prediction updates instantly.</p></div></div>
+    <div class="bento">
+      <div class="card span-4 reveal">
+        <div class="controls" id="fcControls">
+          <div class="field"><label>Mess</label><select id="fcMess"></select></div>
+          <div class="ctl"><label class="l">Meal</label>
+            <div class="seg full" id="fcMeal"><button data-v="breakfast">🌅 Breakfast</button><button data-v="lunch" class="on">☀️ Lunch</button><button data-v="dinner">🌙 Dinner</button></div></div>
+          <div class="field"><label>Date</label><input type="date" id="fcDate" /></div>
+          <div class="ctl">
+            <label class="l"><span>Expected attendance</span><span style="display:flex;gap:10px;align-items:center"><label class="switch"><input type="checkbox" id="fcAuto" checked />Auto</label><output id="attOut">auto</output></span></label>
+            <input type="range" id="fcAtt" min="0" max="1200" value="600" disabled />
+          </div>
+          <div class="ctl"><label class="l"><span>Temperature</span><output id="tempOut">30 °C</output></label><input type="range" id="fcTemp" min="15" max="45" step="0.5" value="30" /></div>
+          <div class="ctl"><label class="l">Conditions</label>
+            <div class="toggles">
+              <label class="tg"><input type="checkbox" id="fcHoliday" /><span>🏖 Holiday</span></label>
+              <label class="tg"><input type="checkbox" id="fcExam" /><span>📚 Exams</span></label>
+              <label class="tg"><input type="checkbox" id="fcSpecial" /><span>⭐ Special</span></label>
+              <label class="tg"><input type="checkbox" id="fcRain" /><span>🌧 Rain</span></label>
+            </div></div>
+        </div>
+      </div>
+      <div class="card span-8 reveal" id="fcResult"><div class="skeleton" style="height:420px"></div></div>
+      <div class="card span-12 reveal">
+        <div class="card-head"><div><h3>7-day outlook</h3><div class="sub">AI-recommended kg compared with cooking for 80% of enrolment</div></div><select class="sel" id="weekMess"></select></div>
+        <div class="chart-box"><canvas id="weekChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BINS ================= -->
+  <section class="view" id="bins">
+    <div class="page-head reveal"><div><h1>Smart <span class="g">bins</span></h1><p>Live load-cell weight from every mess. Click a tank to inspect it, or empty it after pickup.</p></div></div>
+    <div class="bento" id="binStats"></div>
+    <div class="bento mt" id="binGrid"></div>
+    <div class="card mt reveal">
+      <div class="card-head"><div><h3>Weight stream · <span id="binTitle" style="color:var(--accent)"></span></h3><div class="sub">Updates every 3 seconds</div></div></div>
+      <div class="chart-box"><canvas id="binChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ================= SURPLUS ================= -->
+  <section class="view" id="surplus">
+    <div class="page-head reveal"><div><h1>Surplus <span class="g">→ NGOs</span></h1><p>Log leftover food and the AI finds the best recipient before it spoils.</p></div></div>
+    <div class="bento">
+      <div class="card span-5 reveal">
+        <div class="card-head"><div><h3>Report surplus</h3><div class="sub">Takes 10 seconds</div></div></div>
+        <form class="controls" id="spForm">
+          <div class="row">
+            <div class="field"><label>Mess</label><select name="mess_id" id="spMess"></select></div>
+            <div class="field"><label>Food item</label><input name="item" required placeholder="Veg pulao" /></div>
+          </div>
+          <div class="ctl"><label class="l"><span>Quantity</span><output id="kgOut">15 kg</output></label><input type="range" name="kg" id="spKg" min="1" max="80" value="15" /></div>
+          <div class="ctl"><label class="l"><span>Safe to eat for</span><output id="hrOut">4 h</output></label><input type="range" name="hours_safe" id="spHr" min="0.5" max="12" step="0.5" value="4" /></div>
+          <div class="toggles">
+            <label class="tg"><input type="radio" name="cooked" value="1" checked /><span>🍲 Edible</span></label>
+            <label class="tg"><input type="radio" name="cooked" value="0" /><span>♻️ Compost</span></label>
+          </div>
+          <button class="btn" type="submit">Find best match →</button>
+        </form>
+        <div class="matches mt" id="matches"></div>
+      </div>
+      <div class="card span-7 reveal">
+        <div class="card-head"><div><h3>Partner network</h3><div class="sub">Community kitchens, shelters and compost partners near campus</div></div></div>
+        <div id="map"></div>
+      </div>
+      <div class="card span-12 reveal">
+        <div class="card-head"><div><h3>Redistribution board</h3><div class="sub">Move each batch from open to delivered</div></div><span class="badge up" id="mealsBadge"></span></div>
+        <div class="board" id="board"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODEL ================= -->
+  <section class="view" id="model">
+    <div class="page-head reveal"><div><h1>Model <span class="g">insights</span></h1><p>How accurate the forecast is and what drives it.</p></div>
+      <button class="btn" id="retrain">↻ Retrain model</button></div>
+    <div class="bento" id="modelStats"></div>
+    <div class="bento mt">
+      <div class="card span-6 reveal"><div class="card-head"><div><h3>What drives demand</h3><div class="sub">Feature importance</div></div></div><div class="fi" id="fi"></div></div>
+      <div class="card span-6 reveal"><div class="card-head"><div><h3>Pipeline</h3><div class="sub">From raw signals to a cooking plan</div></div></div>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><b>Collect</b><p>ID-card attendance, app RSVPs, meal history, calendar and weather.</p></div>
+          <div class="step"><div class="n">2</div><b>Engineer</b><p>7-day rolling demand per mess and meal, weekday and holiday flags.</p></div>
+          <div class="step"><div class="n">3</div><b>Predict</b><p>Gradient-boosted models forecast plates and kg.</p></div>
+          <div class="step"><div class="n">4</div><b>Buffer</b><p>Add the 85th-percentile past error so food never runs out.</p></div>
+          <div class="step"><div class="n">5</div><b>Plan</b><p>Split the kg across the dishes on the menu.</p></div>
+          <div class="step"><div class="n">6</div><b>Learn</b><p>Bin weights and logged meals retrain the model.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><span>AnnaSetu · AI + IoT for SDG 2, 12 &amp; 13</span><span>Shortcuts: <kbd>1</kbd>–<kbd>5</kbd> switch views · <kbd>T</kbd> theme · <a href="/docs">API docs</a></span></footer>
+<div class="toasts" id="toasts"></div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
