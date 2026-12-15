@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#060a13" />
+  <title>AnnaSetu Mobile</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/static/icon.svg" />
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch (e) {}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    body { background: var(--bg); }
+    .phone { max-width: 440px; margin: 0 auto; min-height: 100vh; position: relative; padding: 16px 16px 100px; }
+    .m-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .m-head h1 { margin: 0; font-size: 26px; letter-spacing: -.6px; }
+    .m-head h1 .g { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .profile { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 18px; }
+    .profile input { background: none; border: 0; outline: none; font: 700 17px "Space Grotesk"; color: var(--text); width: 150px; padding: 0; }
+    .pts { text-align: right; }
+    .pts b { display: block; font: 700 34px "Space Grotesk"; letter-spacing: -1px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .level { grid-column: span 2; }
+    .level .row2 { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .meal { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; padding: 16px; margin-top: 12px; transition: transform .25s, border-color .25s, opacity .25s; }
+    .meal .em { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 26px; background: var(--input); border: 1px solid var(--border); }
+    .meal h4 { margin: 0; font: 700 18px "Space Grotesk"; text-transform: capitalize; }
+    .meal.skip { opacity: .6; }
+    .meal.eat { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+    .choice { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .choice button { padding: 11px; border-radius: 12px; border: 1px solid var(--border); background: var(--input); font-weight: 700; cursor: pointer; transition: all .2s; }
+    .choice button:active { transform: scale(.97); }
+    .choice .yes.on { background: var(--grad); color: #04121a; border-color: transparent; box-shadow: var(--glow); }
+    .choice .no.on { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+    .tabbar { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 416px; display: flex; padding: 6px; border-radius: 20px; background: color-mix(in srgb, var(--bg-2) 80%, transparent); backdrop-filter: blur(16px); border: 1px solid var(--border); box-shadow: var(--shadow); z-index: 40; }
+    .tabbar .ind { position: absolute; top: 6px; bottom: 6px; left: 6px; border-radius: 15px; background: var(--input); border: 1px solid var(--border-strong); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+    .tabbar button { position: relative; flex: 1; border: 0; background: none; padding: 8px 4px; border-radius: 15px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .tabbar button b { font-size: 19px; }
+    .tabbar button.on { color: var(--text); }
+    .pane { display: none; } .pane.on { display: block; animation: rise .4s both; }
+    .confetti { position: fixed; pointer-events: none; z-index: 100; width: 8px; height: 8px; border-radius: 2px; animation: pop 1s ease-out forwards; }
+    @keyframes pop { to { transform: translate(var(--dx), var(--dy)) rotate(540deg); opacity: 0; } }
+    .mbin { display: grid; grid-template-columns: 1fr 120px; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+    .mbin:last-child { border: 0; }
+  </style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="phone">
+  <div class="m-head">
+    <div><div class="eyebrow">AnnaSetu</div><h1>Plan your <span class="g">plate</span></h1></div>
+    <button class="icon-btn" id="themeBtn" title="Toggle theme"></button>
+  </div>
+
+  <div class="pane on" id="p-rsvp">
+    <div class="card profile">
+      <div><div class="sub">Student ID</div><input id="sid" /></div>
+      <div class="pts"><div class="sub">Eco points</div><b id="pts">0</b></div>
+      <div class="level"><div class="row2"><span id="lvl">Seedling 🌱</span><span id="lvlNext"></span></div><div class="meter"><i id="lvlBar"></i></div></div>
+    </div>
+    <div class="seg full" id="daySeg" style="margin-top:14px"><button data-d="0" class="on">Today</button><button data-d="1">Tomorrow</button></div>
+    <div class="field" style="margin-top:12px"><select id="mMess"></select></div>
+    <div id="meals"></div>
+    <p class="sub" style="text-align:center;margin-top:16px">Tell the kitchen early and earn 10 eco points. Every skip means less food cooked for nobody.</p>
+  </div>
+
+  <div class="pane" id="p-staff">
+    <div class="card">
+      <div class="card-head"><div><h3>Report surplus</h3><div class="sub">Kitchen staff</div></div></div>
+      <form class="controls" id="mSurplus">
+        <div class="field"><label>Mess</label><select name="mess_id" id="sMess"></select></div>
+        <div class="field"><label>Food item</label><input name="item" required placeholder="Dal rice" /></div>
+        <div class="ctl"><label class="l"><span>Quantity</span><output id="mKgOut">10 kg</output></label><input type="range" name="kg" id="mKg" min="1" max="60" value="10" /></div>
+        <button class="btn">Send to best NGO →</button>
+      </form>
+      <div id="mMatch" class="mt"></div>
+    </div>
+  </div>
+
+  <div class="pane" id="p-bins">
+    <div class="card"><div class="card-head"><div><h3>Smart bins</h3><div class="sub">Live · refreshes every 3 s</div></div><span class="badge up">● live</span></div><div id="mBins"></div></div>
+  </div>
+
+  <nav class="tabbar" id="tabbar">
+    <span class="ind"></span>
+    <button class="on" data-p="rsvp"><b>🍽</b>Meals</button>
+    <button data-p="staff"><b>🤝</b>Donate</button>
+    <button data-p="bins"><b>🗑</b>Bins</button>
+    <button data-href="/"><b>📊</b>Dashboard</button>
+  </nav>
+</div>
+<div class="toasts" id="toasts"></div>
+<script>
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const api = async (p, o = {}) => (await fetch(p, { headers: { "Content-Type": "application/json" }, ...o, body: o.body ? JSON.stringify(o.body) : undefined })).json();
+const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const toast = (m, i = "✅") => { const t = document.createElement("div"); t.className = "toast"; t.innerHTML = `<span>${i}</span><span>${m}</span>`; $("#toasts").appendChild(t); setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 300); }, 2200); };
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>';
+const themeIcon = () => ($("#themeBtn").innerHTML = document.documentElement.dataset.theme === "dark" ? SUN : MOON);
+$("#themeBtn").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; store.set("theme", t); themeIcon(); };
+themeIcon();
+
+function burst(x, y) {
+  const colors = ["#34d399", "#38bdf8", "#a78bfa", "#fbbf24"];
+  for (let i = 0; i < 18; i++) {
+    const c = document.createElement("i");
+    c.className = "confetti";
+    c.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % 4]};--dx:${(Math.random() - .5) * 220}px;--dy:${(Math.random() - .8) * 200}px`;
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 1000);
+  }
+}
+function countTo(el, to) { const from = +el.textContent || 0, t0 = performance.now(); const f = (t) => { const p = Math.min(1, (t - t0) / 600); el.textContent = Math.round(from + (to - from) * p); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+const LEVELS = [[0, "Seedling 🌱"], [50, "Sprout 🌿"], [150, "Sapling 🌳"], [400, "Forest guardian 🌲"]];
+function renderPoints(p) {
+  countTo($("#pts"), p);
+  const i = LEVELS.findLastIndex(([min]) => p >= min), next = LEVELS[i + 1];
+  $("#lvl").textContent = LEVELS[i][1];
+  $("#lvlNext").textContent = next ? `${next[0] - p} pts to ${next[1]}` : "Max level";
+  $("#lvlBar").style.width = next ? ((p - LEVELS[i][0]) / (next[0] - LEVELS[i][0])) * 100 + "%" : "100%";
+}
+
+let dayOff = 0;
+const sid = $("#sid");
+sid.value = store.get("sid", "SU" + Math.floor(100000 + Math.random() * 900000));
+store.set("sid", sid.value);
+sid.onchange = () => { store.set("sid", sid.value); loadMeals(); };
+renderPoints(+store.get("pts", "0"));
+const dayStr = () => { const d = new Date(Date.now() + dayOff * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const MEAL_INFO = { breakfast: ["🌅", "7:30 – 9:30", "Poha, eggs or sprouts, tea"], lunch: ["☀️", "12:30 – 2:30", "Rice, chapati, dal, sabzi"], dinner: ["🌙", "7:30 – 9:30", "Chapati, rice, curry"] };
+
+async function loadMeals() {
+  const mess = +$("#mMess").value;
+  const r = await api(`/api/rsvp/summary?day=${dayStr()}&student_id=${encodeURIComponent(sid.value)}`);
+  const mine = Object.fromEntries(r.mine.filter((x) => x.mess_id === mess).map((x) => [x.meal, x.attending]));
+  const tot = Object.fromEntries(r.summary.filter((x) => x.mess_id === mess).map((x) => [x.meal, x]));
+  $("#meals").innerHTML = Object.entries(MEAL_INFO).map(([m, [em, time, menu]], i) => `
+    <div class="card meal ${mine[m] === 1 ? "eat" : mine[m] === 0 ? "skip" : ""}" style="animation:rise .4s ${i * .06}s both">
+      <div class="em">${em}</div>
+      <div><div class="sub">${time}</div><h4>${m}</h4><div class="sub">${menu}</div>
+        <div class="sub" style="margin-top:4px;color:var(--text-2)">${tot[m] ? `${tot[m].attending} eating · ${tot[m].skipping} skipping` : "Be the first to respond"}</div></div>
+      <div class="choice">
+        <button class="yes ${mine[m] === 1 ? "on" : ""}" data-m="${m}" data-a="1">I'll eat</button>
+        <button class="no ${mine[m] === 0 ? "on" : ""}" data-m="${m}" data-a="0">Skip</button>
+      </div>
+    </div>`).join("");
+  $$("#meals [data-m]").forEach((b) => b.onclick = async (e) => {
+    await api("/api/rsvp", { method: "POST", body: { student_id: sid.value, mess_id: mess, meal: b.dataset.m, date: dayStr(), attending: b.dataset.a === "1" } });
+    const p = +store.get("pts", "0") + 10; store.set("pts", p); renderPoints(p);
+    burst(e.clientX, e.clientY);
+    toast(b.dataset.a === "1" ? "See you at the mess! +10" : "Thanks! The kitchen will cook less. +10", "🌱");
+    loadMeals();
+  });
+}
+
+async function loadBins() {
+  const bins = await api("/api/bins");
+  $("#mBins").innerHTML = bins.map((b) => `<div class="mbin"><div><b>${b.id}</b><div class="sub">${b.mess.replace(" Mess", "")} · ${b.category}</div></div>
+    <div><div class="meter"><i class="${b.alert ? "warm" : ""}" style="width:${b.fill_pct}%"></i></div><div class="sub" style="text-align:right;margin-top:4px">${b.weight_kg.toFixed(1)} kg · ${b.fill_pct}%</div></div></div>`).join("");
+}
+
+function moveInd() { const b = $("#tabbar button.on"); $("#tabbar .ind").style.cssText = `width:${b.offsetWidth}px;transform:translateX(${b.offsetLeft - 6}px)`; }
+$$("#daySeg button").forEach((b) => b.onclick = () => { $$("#daySeg button").forEach((x) => x.classList.toggle("on", x === b)); dayOff = +b.dataset.d; loadMeals(); });
+$$("#tabbar button").forEach((b) => b.onclick = () => {
+  if (b.dataset.href) return (location.href = b.dataset.href);
+  $$("#tabbar button").forEach((x) => x.classList.toggle("on", x === b));
+  $$(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + b.dataset.p));
+  moveInd();
+  if (b.dataset.p === "bins") loadBins();
+});
+setInterval(() => { if ($("#p-bins").classList.contains("on")) loadBins(); }, 3000);
+window.addEventListener("resize", moveInd);
+
+const kg = $("#mKg");
+kg.oninput = () => { kg.style.setProperty("--p", ((kg.value - kg.min) / (kg.max - kg.min)) * 100 + "%"); $("#mKgOut").textContent = `${kg.value} kg · ≈${Math.floor(kg.value / 0.45)} meals`; };
+kg.oninput();
+$("#mSurplus").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const res = await api("/api/surplus", { method: "POST", body: { mess_id: +f.get("mess_id"), item: f.get("item"), kg: +f.get("kg"), cooked: 1, hours_safe: 4 } });
+  const best = res.matches[0];
+  $("#mMatch").innerHTML = `<div class="match best"><div class="rk">1</div><div><b>${best.name}</b><div class="meta">${best.distance_km} km · ${best.eta_min} min · ≈${best.meals} meals</div></div><button class="btn sm" id="go">Dispatch</button></div>`;
+  $("#go").onclick = async (ev) => { await api(`/api/surplus/${res.id}/dispatch`, { method: "POST", body: { ngo_id: best.ngo_id } }); burst(ev.clientX, ev.clientY); toast("Pickup requested", "🚚"); $("#mMatch").innerHTML = ""; };
+};
+
+(async () => {
+  const messes = await api("/api/messes");
+  const opts = messes.map((m) => `<option value="${m.id}">${m.name}</option>`).join("");
+  $("#mMess").innerHTML = opts; $("#sMess").innerHTML = opts;
+  $("#mMess").value = store.get("mess", "1");
+  $("#mMess").onchange = () => { store.set("mess", $("#mMess").value); loadMeals(); };
+  loadMeals();
+  requestAnimationFrame(moveInd);
+  document.fonts?.ready.then(moveInd);
+})();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
+</body>
+</html>
